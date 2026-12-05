@@ -1,0 +1,63 @@
+\begin{thebibliography}{1}
+
+\bibitem{cont}
+Rama Cont.
+\newblock Empirical properties of asset returns: Stylized facts and statistical
+  issues.
+\newblock {\em Quantitative Finance}, 1(2):223--236, 2001.
+\newblock \href{https://doi.org/10.1080/713665670}{doi:10.1080/713665670}.
+
+\bibitem{sims}
+Christopher~A. Sims.
+\newblock Macroeconomics and reality.
+\newblock {\em Econometrica}, 48(1):1--48, 1980.
+\newblock \href{https://doi.org/10.2307/1912017}{doi:10.2307/1912017}.
+
+\bibitem{chiu}
+Ching-Wai~Jeremy Chiu, Haroon Mumtaz, and Gabor Pinter.
+\newblock Forecasting with {VAR} models: Fat tails and stochastic volatility.
+\newblock {\em International Journal of Forecasting}, 33(4):1124--1143, 2017.
+\newblock
+  \href{https://doi.org/10.1016/j.ijforecast.2017.03.001}{doi:10.1016/j.ijforecast.2017.03.001}.
+
+\bibitem{karlsson}
+Sune Karlsson, Stepan Mazur, and Hoang Nguyen.
+\newblock Vector autoregression models with skewness and heavy tails.
+\newblock {\em Journal of Economic Dynamics and Control}, 146:104580, 2023.
+\newblock
+  \href{https://doi.org/10.1016/j.jedc.2022.104580}{doi:10.1016/j.jedc.2022.104580}.
+
+\bibitem{chan}
+Joshua C.~C. Chan.
+\newblock Comparing stochastic volatility specifications for large {Bayesian
+  VARs}.
+\newblock {\em Journal of Econometrics}, 235(2):1419--1446, 2023.
+\newblock
+  \href{https://doi.org/10.1016/j.jeconom.2022.11.003}{doi:10.1016/j.jeconom.2022.11.003}.
+
+\bibitem{gneiting}
+Tilmann Gneiting and Adrian~E. Raftery.
+\newblock Strictly proper scoring rules, prediction, and estimation.
+\newblock {\em Journal of the American Statistical Association},
+  102(477):359--378, 2007.
+\newblock
+  \href{https://doi.org/10.1198/016214506000001437}{doi:10.1198/016214506000001437}.
+
+\bibitem{patton}
+Andrew~J. Patton, Johanna~F. Ziegel, and Rui Chen.
+\newblock Dynamic semiparametric models for expected shortfall (and
+  value-at-risk).
+\newblock {\em Journal of Econometrics}, 211(2):388--413, 2019.
+\newblock
+  \href{https://public.econ.duke.edu/~ap172/Patton_Ziegel_Chen_JoE_2019.pdf}{Author
+  copy}.
+
+\bibitem{course}
+Jonathan Ma, Sijia Zhu, and Sibo Tao.
+\newblock A comparative study of {BVARs} with flexible innovation
+  distributions, 2026.
+\newblock Johns Hopkins University course report and
+  \href{https://github.com/JonathanMa03/pmlproject-MaZhuTao-SP26/tree/b6a6156e373234b46f5cb6fbf5686b0b2731b1fa}{project
+  repository}.
+
+\end{thebibliography}

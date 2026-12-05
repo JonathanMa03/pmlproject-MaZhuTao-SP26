@@ -1,0 +1,190 @@
+% !TeX program = xelatex
+\documentclass[12pt]{article}
+\usepackage{dma}
+\usepackage{pgfplots}
+\usepackage{needspace}
+\pgfplotsset{compat=1.18}
+\setlength{\figurelength}{0.93\textwidth}
+
+\begin{document}
+\authors{Jonathan Ma\textsuperscript{1}, Sijia Zhu\textsuperscript{1}, Sibo Tao\textsuperscript{1}}
+\affiliations[1]{Johns Hopkins University, Baltimore, Maryland, USA}
+% Confirm author affiliations and insert the designated corresponding author's email before submission.
+\titleOfArticle{Gaussian, Heavy-Tailed, and Time-Varying Innovations in Daily ETF Forecasts}
+\abstractOfArticle{On 3 September 2020, a two-component Gaussian mixture gained 13.20 log-score units over a stochastic-volatility model on a one-day-ahead SPY forecast. That one date accounts for 61\% of the mixture's cumulative lead. We compare those two specifications with Gaussian and Student-\(t\) innovations in a two-lag vector autoregression fitted to four U.S. equity ETFs. Across 101 forecast dates, the mixture's average log score is \(-1.966\), compared with \(-2.153\) for the constant Gaussian benchmark. The paired bootstrap intervals against Student-\(t\) and stochastic volatility include zero. Dropping the five largest absolute SPY returns narrows the gap with Student-\(t\) and puts stochastic volatility ahead. At the 5\% value-at-risk threshold, each model records at least ten breaches, compared with about five expected. Stochastic volatility has the lowest average joint value-at-risk and expected shortfall loss. Its advantage over the mixture is small compared with the sampling uncertainty.}
+\keywords{Vector autoregression; density forecasting; Gaussian mixtures; stochastic volatility; \mbox{expected shortfall}}
+\captionOfArticle
+
+\section{Introduction}
+
+Large daily stock moves occur more often than a Gaussian model would predict, and days with large moves tend to cluster \cite{cont}. A vector autoregression (VAR) in the tradition of Sims \cite{sims} is a useful baseline because it can use lagged returns from several markets. With constant Gaussian innovations, though, the model uses the same covariance on a quiet day as it does after a market selloff.
+
+Chiu \textit{et al.} \cite{chiu} examine the forecasting effects of fat tails and stochastic volatility in VARs. Karlsson \textit{et al.} \cite{karlsson} allow skewness as well as heavy tails in a model with changing volatility. Chan \cite{chan} compares ways of specifying stochastic volatility in large Bayesian VARs, where the covariance structure can affect forecast performance. Here we use a small system and compare three ways of relaxing the Gaussian benchmark. Student-\(t\) innovations give each day its own shock scale, a Gaussian mixture allows two covariance patterns, and stochastic volatility carries information about recent shocks into the next day's variance.
+
+We fit the models to four U.S. equity ETFs and score the same 101 one-day-ahead SPY forecasts. We compare the full-sample log scores with the scores after omitting the five largest SPY moves. We use a separate joint score for the 5\% return quantile and expected shortfall, since a model can gain on log score by forecasting a large move in either direction.
+
+\section{Methodology}
+\subsection{Data and Forecast Design}
+
+We use closing prices for SPY (S\&P 500), QQQ (Nasdaq-100), DIA (Dow Jones Industrial Average), and IWN (Russell 2000 Value). For each fund, we sorted the records by date, dropped duplicates and invalid closes, and computed \(r_{j,t}=100(\log P_{j,t}-\log P_{j,t-1})\). We excluded returns of 50 percentage points or more in absolute value before matching the four series by date. The resulting panel contains 6,021 dates, from 3 January 2002 to 19 February 2026. The files identify the input as the closing price. The data vendor and corporate-action adjustments are unverified.
+
+For each forecast, we fit the model to the preceding 1,000 observations and predict the next trading day's return. We repeat this at every 50th eligible observation, from 27 December 2005 to 21 January 2026, giving 101 forecasts per model. Consecutive estimation windows share 950 observations. The regressions use all four ETFs, and we score the SPY marginal in return percentage points. We checked that the realized SPY returns in the forecast files match the close-to-close series without full-sample standardization.
+
+\subsection{Innovation Specifications and Estimation}
+
+Let \(y_t\) be the four-vector of returns and let \(m_t=c+A_1y_{t-1}+A_2y_{t-2}\). All four models use \(y_t=m_t+\varepsilon_t\), with fitted intercept and lag coefficients. They differ in the construction of \(\varepsilon_t\) and the resulting estimation procedure.
+
+\textit{Gaussian.} The benchmark uses \(\varepsilon_t\sim N_4(0,\Sigma)\). We estimate the coefficients by ordinary least squares and obtain a constant covariance matrix from the residuals. Predictive simulations use these fixed estimates.
+
+\textit{Student-\(t\).} With \(\nu=8\), we use the representation
+\begin{equation}
+  \varepsilon_t\mid\lambda_t \sim N_4(0,\Sigma/\lambda_t),
+  \qquad \lambda_t\sim\operatorname{Gamma}(\nu/2,\nu/2),
+\end{equation}
+where the gamma parameters are shape and rate. The implementation alternates draws of the latent precisions with ridge-weighted least squares and a weighted residual covariance update. It bounds simulated precisions between \(10^{-4}\) and \(10^4\) for numerical stability. Smaller precisions reduce the influence of large residuals on the coefficient fit.
+
+\textit{Gaussian mixture.} The innovation law is
+\begin{equation}
+  \varepsilon_t\mid z_t=k\sim N_4(0,\Sigma_k),
+  \qquad \Pr(z_t=k\mid\pi)=\pi_k,\quad k\in\{1,2\}.
+\end{equation}
+The components share the same conditional mean. Assignments are independent over time conditional on the weights, and the one-step simulations draw a new assignment from those weights. The implementation draws assignments from their conditional probabilities and updates the weights with a Dirichlet draw. It estimates component covariances from assigned residuals and uses inverse mean component variance as a scalar weight in ridge regression. Because the specification has no transition matrix, an allocation to the wider component does not imply state persistence.
+
+\textit{Stochastic volatility (SV).} Conditional on the latent log variances, the innovation covariance is diagonal, with entries \(\exp(h_{j,t})\). Each series has an independent log-variance process
+\begin{equation}
+  h_{j,t}=0.98 h_{j,t-1}+\eta_{j,t},
+  \qquad \eta_{j,t}\sim N(0,0.15^2).
+\end{equation}
+The code updates the states through single-site random-walk Metropolis steps and fits each mean equation using inverse-variance ridge weights. To forecast, it advances the final fitted state by one period and draws innovations using the resulting variances. The persistence, innovation scale, and zero long-run log-variance level are fixed for all four series.
+
+For each rolling fit, we run the three flexible models for 1,500 iterations and discard the first 500. Each forecast draw starts from a randomly chosen retained iteration. The simulations reflect variation in the fitted states and in the next day's shock. Because the updates use plug-in estimates for the coefficients and, where applicable, the residual covariances, the simulations capture only part of the parameter uncertainty.
+
+\subsection{Forecast Scores and Sensitivity Checks}
+
+For each model and date, the archived evaluation projects 200 simulated return vectors onto the SPY coordinate. The log predictive score is the log of a Gaussian kernel density estimate at the realized SPY return. Higher scores indicate better density forecasts \cite{gneiting}. The estimate can be sensitive to bandwidth and simulation error in the tails. At probability \(\alpha=0.05\), we report the empirical predictive quantile \(q_t\) and the average of draws at or below it, \(e_t\). Both are on the return scale, so more negative values correspond to larger losses. We count dates with \(r_t\le q_t\) and compare the forecasts with the FZ0 joint loss of Patton \textit{et al.} \cite{patton},
+\begin{equation}
+  L(r_t,q_t,e_t)
+  =-\frac{\mathbf{1}\{r_t\le q_t\}(q_t-r_t)}{\alpha e_t}
+    +\frac{q_t}{e_t}+\log(-e_t)-1 ,
+  \qquad e_t<0.
+\end{equation}
+Lower loss is better. A more negative average expected shortfall describes a deeper forecast tail, while the joint loss evaluates that forecast against realized outcomes.
+
+We compare scores in pairs by subtracting the competing model's score from the mixture's score on each date. For the pointwise 95\% intervals, we draw 10,000 circular block-bootstrap samples of those differences, using blocks of five forecast origins. We repeat the calculation with blocks of ten and twenty to see how much the intervals depend on block length. The intervals quantify uncertainty within this forecast sequence. We also compute the gaps separately for the first 50 and last 51 dates. Finally, we recalculate them without the five largest realized SPY moves in absolute value to see how much those days contributed to the original ranking.
+
+\section{Results and Discussion}
+\subsection{Return Properties and Density Forecasts}
+
+SPY has the highest sample excess kurtosis (23.21), followed by DIA (14.21), IWN (8.10), and QQQ (6.23). Daily return standard deviations range from 1.15 percentage points for DIA to 1.52 for IWN. Across the four funds, the correlation between today's and yesterday's absolute returns ranges from 0.26 to 0.32. The panel therefore gives us reason to consider both large shocks and persistence in volatility.
+
+The mixture leads on mean log score (Table~\ref{tab:main}). Its average predictive standard deviation is almost the same as the Gaussian benchmark's, yet the average return it predicts within the worst 5\% of outcomes is 0.48 percentage points lower.
+
+\begin{table}[!htbp]
+\centering
+\begin{minipage}{0.89\textwidth}
+\caption{Density and 5\% tail forecast results for 101 SPY observations}
+\label{tab:main}
+\centering
+\begin{tabular}{lllllll}
+\toprule
+Model & Log score & VaR & ES & Pred.\ SD & Breaches & FZ0 loss\\
+\midrule
+Gaussian mixture & $-1.966$ & $-1.752$ & $-2.814$ & $1.161$ & 10 & $1.831$\\
+Student-\(t\) & $-2.101$ & $-1.562$ & $-2.185$ & $0.954$ & 11 & $2.243$\\
+Gaussian & $-2.153$ & $-1.849$ & $-2.337$ & $1.172$ & 10 & $1.946$\\
+SV & $-2.181$ & $-1.369$ & $-1.773$ & $0.953$ & 13 & $1.806$\\
+\bottomrule
+\end{tabular}
+\par\smallskip\raggedright
+VaR, ES, and predictive standard deviation are averages in return percentage points. The log score and FZ0 loss are averages over forecast dates.
+\end{minipage}
+\end{table}
+
+\subsection{Influence of Large Returns}
+
+The mixture outscores the Gaussian benchmark in both halves of the sample and still leads after we remove the five largest absolute returns. Its interval against the Gaussian benchmark stays above zero at all three block lengths (Table~\ref{tab:paired}). The Student-\(t\) comparison is closer. Its interval includes zero, and the average gap drops to 0.016 after the same five dates are removed. SV beats the mixture in the first 50 forecasts and in the sample that excludes the five largest moves.
+
+\begin{table}[!htbp]
+\centering
+\begin{minipage}{0.96\textwidth}
+\caption{Mean paired log-score advantages for the mixture under sensitivity checks}
+\label{tab:paired}
+\centering
+\begin{tabular}{llllll}
+\toprule
+Comparator & All dates & 95\% interval & First 50 & Last 51 & Excluding 5 extremes\\
+\midrule
+Student-\(t\) & $0.135$ & $[-0.022,\,0.335]$ & $0.032$ & $0.237$ & $0.016$\\
+Gaussian & $0.187$ & $[0.011,\,0.426]$ & $0.070$ & $0.302$ & $0.079$\\
+SV & $0.215$ & $[-0.098,\,0.612]$ & $-0.118$ & $0.542$ & $-0.086$\\
+\bottomrule
+\end{tabular}
+\par\smallskip\raggedright
+Positive differences favor the mixture. Intervals use five-origin blocks. The last column uses 96 forecasts.
+\end{minipage}
+\end{table}
+
+Two dates account for much of the separation visible in Figure~\ref{fig:path}. On 5 February 2018, the mixture gained 6.66 log-score units on Student-\(t\), nearly half the gap between them at the end of the sample. On 3 September 2020, it gained 13.20 units on SV. That one day accounted for about 61\% of its eventual lead over SV.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+ width=0.92\textwidth,height=6.2cm,
+ xlabel={Forecast origin},ylabel={Cumulative log-score difference},
+ xmin=0,xmax=101,xtick={0,20,40,60,80,101},
+ legend style={at={(0.02,0.98)},anchor=north west,draw=none,font=\small},
+ tick label style={font=\small}, label style={font=\small}, axis on top
+]
+\addplot[gray, thin, forget plot] coordinates {(0,0) (101,0)};
+\addplot[blue!70!black,thick] table[x=origin,y=student_t]{score-paths.dat};
+\addlegendentry{Mixture minus Student-\(t\)}
+\addplot[orange!75!black,thick,dashed] table[x=origin,y=gaussian]{score-paths.dat};
+\addlegendentry{Mixture minus Gaussian}
+\addplot[teal!75!black,thick,dashdotted] table[x=origin,y=sv]{score-paths.dat};
+\addlegendentry{Mixture minus SV}
+\end{axis}
+\end{tikzpicture}
+\caption{Cumulative paired log-score differences across the 101 forecast origins}
+\label{fig:path}
+\end{figure}
+
+\subsection{Tail Forecasts}
+
+At the 5\% threshold, we would expect roughly five breaches in 101 forecasts. We count ten apiece for the mixture and the Gaussian benchmark, eleven for Student-\(t\), and thirteen for SV. The Gaussian and mixture models show how the same breach count can yield different joint losses, since FZ0 also accounts for the size of the losses and the forecast expected shortfall. SV posts the lowest mean FZ0 loss (1.806 versus 1.831 for the mixture) despite recording the most breaches. The paired difference, measured as mixture minus SV, is 0.025. Its 95\% interval of \([-0.808,\,0.862]\), obtained with five-origin blocks, leaves considerable uncertainty about which model would score better over another set of dates.
+
+\subsection{Limitations}
+
+We sample one forecast every 50 trading days. This gives us dates spread over two decades, with relatively few observations during any one period of market stress. A daily evaluation would make it possible to study clusters of breaches. The results apply to SPY on its own and to the lag order and window length used here. Assessing portfolio risk would require scoring the joint distribution. The largest close-to-close returns also warrant checking against the source prices and corporate-action records.
+
+The difference between the mixture and SV cannot be attributed to time variation alone. SV uses a diagonal conditional covariance matrix and fixed state parameters. The mixture estimates full covariance matrices for both components. Fitting correlated SV with estimated state parameters, then allowing Student-\(t\) shocks within that model, would offer a closer comparison. A univariate GARCH or historical-simulation benchmark would help establish whether using all four funds improves the SPY forecasts.
+
+The archived rolling files give scores and summary statistics for each date. With 200 simulations per forecast, expected shortfall is the mean of roughly ten draws. To see how much numerical error affects the comparison, we would need to regenerate the forecasts with more draws and repeat the fits with different seeds. Evaluating conditional marginal densities directly would also remove the need for a kernel bandwidth. A fully Bayesian comparison would require sampling the coefficients and covariance parameters and checking convergence across independent chains.
+
+\section{Conclusions}
+
+For these SPY forecasts, the Gaussian mixture's clearest gain is over the constant Gaussian benchmark. A few large moves account for much of its lead over Student-\(t\) and SV. The tail forecasts are less convincing: all four models breach the 5\% threshold at least ten times, and the difference between the two best joint tail scores is small relative to its uncertainty. A daily evaluation would give us a better basis for judging which model to use for tail risk.
+
+\section*{Acknowledgement}
+
+This work originated in the Probabilistic Machine Learning course at Johns Hopkins University. The authors thank Holden Lee for teaching the course.
+% Confirm the funding declaration before submission.
+
+\section*{Author Contributions}
+
+Jonathan Ma developed the data pipeline, forecasting implementations, and evaluation workflow. Sijia Zhu developed the theoretical framework and reviewed the literature. Sibo Tao supplied the price files and implemented the original point-estimation comparison. All three authors contributed to interpreting the results and writing the original report.
+
+\section*{Data and Code Availability}
+
+The project repository contains the price files used in the analysis, model implementations, and archived forecast outputs. The original course report is also available in the repository \cite{course}.
+
+\section*{Conflicts of Interest}
+
+Declaration pending author confirmation.
+
+\Needspace{3cm}
+\section*{References}
+{\calibri\fontsize{10pt}{10.5pt}\selectfont
+\bibliographystyle{unsrt}
+\bibliography{references}}
+\end{document}
